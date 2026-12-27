@@ -16,3 +16,5 @@ Correção de carregamento das imagens para a versão multilíngue 1.3.
 
 ## Teste local
 Abra `index.html` em um navegador moderno.
+
+GitHub Pages deployment test

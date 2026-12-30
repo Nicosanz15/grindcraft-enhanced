@@ -1849,9 +1849,6 @@
       $('#scene').innerHTML = `<div class="scene-banner end-banner"><div class="scene-emoji">${mcSprite('ui/portal.png','Portal do End')}</div><div class="scene-title">The End</div><div class="scene-desc">Ilhas suspensas no vazio, coros misteriosos e um grande desafio.</div></div><div class="dimension-lock"><strong>O portal do End ainda está fechado.</strong><br>Primeiro, abra o portal do Nether. Derrote Blazes e cace Endermen para obter os materiais. Fabrique <strong>12 Olhos do Ender</strong> na Oficina e use-os para ativar o portal do End.</div><div class="dimension-note">No End você encontrará pedra do End, Frutas do Coro, Shulkers e o Dragão do End. A vitória libera uma melhoria lendária.</div>`;
       return;
     }
-    const dragonAction = state.dimensions.dragonDefeated
-      ? `<div class="recipe"><div class="recipe-title">🐉 Dragão do End derrotado</div><div class="recipe-desc">Você conquistou a dimensão final e recebeu sua escama lendária.</div><span class="tag done">Vitória</span></div>`
-      : actionButton('🐉','Enfrentar Dragão do End','Espada de diamante · um desafio longo e único.',getToolLevel('sword')<5,'dragon');
     $('#scene').innerHTML = `<div class="scene-banner end-banner"><div class="scene-emoji">${mcSprite('ui/portal.png','Portal do End')}</div><div class="scene-title">Ilhas do End</div><div class="scene-desc">Minere pedra do End, colha frutos misteriosos e enfrente os Shulkers.</div></div><div class="action-grid">
       ${actionButton('🟨','Minerar pedra do End',`Picareta de ouro · +${getGatherAmount('endStone')} pedra do End.`,getToolLevel('pickaxe')<4,'endStone')}
       ${actionButton('🟪','Colher Fruta do Coro','Colha os frutos das árvores do End.',false,'chorusFruit')}

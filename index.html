@@ -1897,12 +1897,16 @@
     const hasBuildings = Object.values(state.buildings).some(level=>level>0);
     if (hasBuildings) {
       renderResources(); renderInventory();
-      if (currentTab==='village') renderVillage();
+      if (currentTab==='village') {
+        renderVillage();
+        bindDynamicEvents();
+      }
       replaceEmojisWithSprites(document.getElementById('resourceStrip'));
       replaceEmojisWithSprites(document.getElementById('inventory'));
       if (currentTab==='village') replaceEmojisWithSprites(document.getElementById('scene'));
       if (currentLanguage !== 'pt-BR') applyLanguage(document.body);
-      scheduleSave();
+      // O autosave periódico abaixo já persiste a produção; não agende um
+      // novo salvamento a cada segundo enquanto houver construções.
     }
   }
   function craftItem(id) { craft(id); }

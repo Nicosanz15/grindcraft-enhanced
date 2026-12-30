@@ -1,20 +1,24 @@
-# Grindcraft Enhanced 1.3.1
+# Grindcraft Enhanced
 
-Correção de carregamento das imagens para a versão multilíngue 1.3.
+**Grindcraft Enhanced** is an enhanced take on the classic resource-gathering and crafting experience. Gather resources, unlock new materials, build structures, explore different dimensions, and progress through an expanding world.
 
-## O que mudou
-- Todos os sprites foram incorporados ao `index.html` como dados locais.
-- As ferramentas, a árvore, o portal, os itens e os mobs não dependem mais de caminhos relativos para a pasta `assets`.
-- A troca de idioma continua funcionando sem recarregar a página.
-- A chave de salvamento `grindcraft-enhanced-save-v1` e a preferência de idioma foram mantidas.
+## Features
 
-## Publicar no GitHub Pages
-1. Extraia o ZIP.
-2. Envie `index.html` para a raiz do repositório.
-3. Pode manter também a pasta `assets` do pacote, mas as imagens exibidas pelo jogo agora estão embutidas no HTML.
-4. Em Settings → Pages, selecione Deploy from a branch, `main` e `/(root)`.
+- **Resource Gathering:** Collect wood, stone, ores, and many other materials.
+- **Crafting System:** Create tools, equipment, and useful items to advance your progress.
+- **Workshop:** Crafting interface with a search bar to help you find recipes more easily.
+- **Village Building:** Construct buildings and develop your village to unlock new possibilities.
+- **Hunting and Combat:** Face different creatures and collect resources through combat.
+- **Multiple Dimensions:** Unlock and explore the Nether and the End.
+- **Automatic Production:** Use buildings to generate resources over time.
+- **Progression System:** Unlock new technologies, materials, structures, and challenges as you advance.
+- **Multiple Languages:** Play in different languages through the in-game language selector.
+- **Automatic Saving:** Your progress is saved automatically.
 
-## Teste local
-Abra `index.html` em um navegador moderno.
+## About
 
-GitHub Pages deployment test
+Grindcraft Enhanced aims to expand the original gameplay with additional systems, improvements, and quality-of-life features while preserving the satisfying progression that makes resource-management games enjoyable.
+
+The project is continuously evolving, with new features, improvements, and fixes planned for future updates.
+
+**Start gathering, crafting, building, and expanding your world with Grindcraft Enhanced.**

@@ -1379,7 +1379,7 @@
     if (!recipe || (recipe.requires && !recipe.requires()) || (recipe.unlock && state.dimensions[recipe.unlock]) || !spend(recipe.cost)) return;
     if (recipe.unlock) {
       state.dimensions[recipe.unlock] = true;
-      toast('Dimensão desbloqueada!', recipe.unlock === 'netherUnlocked' ? 'O portal do Nether está ativo.' : 'O portal do End está ativo.');
+      toast('Dimensão desbloqueada!', recipe.unlock === 'netherUnlocked' ? 'Portal do Nether ativo! Novos mobs foram adicionados à aba Caça e Combate.' : 'Portal do End ativo! Novos mobs foram adicionados à aba Caça e Combate.');
     } else {
       Object.entries(recipe.output || {}).forEach(([key,amount]) => state.resources[key] = (state.resources[key] || 0) + amount + getCraftBonus(key));
       if (recipe.output?.leatherArmor) state.equipment.armorTier = Math.max(state.equipment.armorTier,1);
@@ -1440,6 +1440,7 @@
     shulker:{name:'Shulker',dimension:'end',requiredSword:5,baseMs:7000,damage:4,drops:{shulkerShell:1},kind:'monster'},
     dragon:{name:'Dragão do End',dimension:'end',requiredSword:5,baseMs:30000,damage:8,drops:{dragonScale:1},kind:'boss'}
   };
+  function getCombatCooldownMs(key) { const profile = COMBAT_PROFILES[key]; return profile ? Math.max(5000, Math.round(profile.baseMs * (profile.kind === 'boss' ? 1.5 : 1.25))) : 5000; }
   function combatDurationMs(key) {
     const profile = COMBAT_PROFILES[key];
     if (!profile) return 1000;
@@ -1555,6 +1556,8 @@
     checkAchievements(); render(); scheduleSave();
     const drops = Object.entries(profile.drops).map(([resource,amount])=>`${RESOURCE_INFO[resource].name} ×${amount+getCombatDropBonus(resource)}`).join(' · ');
     const damageText = damage ? ` · Você recebeu ${damage} de dano${state.player.health===0?' e ficou sem vida':''}` : '';
+    state.cooldowns = state.cooldowns || {};
+    state.cooldowns[key] = Date.now() + getCombatCooldownMs(key);
     toast(key === 'dragon' ? 'Dragão derrotado!' : `${profile.name} derrotado!`, drops+damageText);
   }
   function fight(key) {
@@ -1562,6 +1565,8 @@
     if (!profile || activeBreak) return;
     if (profile.dimension === 'nether' && !state.dimensions.netherUnlocked) { toast('Portal fechado','Desbloqueie o portal do Nether primeiro.'); return; }
     if (profile.dimension === 'end' && !state.dimensions.endUnlocked) { toast('Portal fechado','Desbloqueie o portal do End primeiro.'); return; }
+    const cooldownRemaining = getGatherCooldownRemaining(key);
+    if (cooldownRemaining > 0) { toast('Criatura se recuperando', `Aguarde ${secondsText(cooldownRemaining)} para enfrentar ${profile.name} novamente.`); return; }
     if (key === 'dragon' && state.dimensions.dragonDefeated) return;
     if (profile.kind !== 'animal' && state.player.health <= 0) { toast('Sem vida','Coma comida cozida para recuperar vida antes de enfrentar outro monstro.'); return; }
     const level = getToolLevel('sword');
@@ -1597,9 +1602,10 @@
       const active = !!activeBreak && activeBreak.key === key;
       const busy = !!activeBreak && activeBreak.key !== key;
       const requirementLocked = button.dataset.requirementLocked === '1';
+      const isCombat = !!COMBAT_PROFILES[key];
       if (status) status.textContent = remaining > 0
-        ? `Aguarde ${secondsText(remaining)} para coletar novamente`
-        : `Intervalo entre coletas: ${secondsText(getGatherCooldownMs(key))}`;
+        ? `Aguarde ${secondsText(remaining)} para ${isCombat ? 'enfrentar novamente' : 'coletar novamente'}`
+        : `${isCombat ? 'Intervalo entre combates' : 'Intervalo entre coletas'}: ${secondsText(isCombat ? getCombatCooldownMs(key) : getGatherCooldownMs(key))}`;
       button.classList.toggle('is-cooling', remaining > 0);
       if (!active) button.disabled = requirementLocked || busy || remaining > 0;
     });
@@ -1616,7 +1622,7 @@
       const fill = button.querySelector('.break-fill');
       const status = button.querySelector('.break-status');
       if (fill) fill.style.width = `${(progress * 100).toFixed(1)}%`;
-      if (status) status.textContent = progress >= 1 ? 'Concluindo…' : `Quebrando… ${secondsText(Math.max(0, job.durationMs - elapsed))}`;
+      if (status) status.textContent = progress >= 1 ? 'Concluindo…' : `${job.type === 'combat' ? 'Combatendo…' : 'Quebrando…'} ${secondsText(Math.max(0, job.durationMs - elapsed))}`;
     }
     if (currentLanguage !== 'pt-BR' && status) applyLanguage(button);
     if (progress >= 1) {
@@ -1712,8 +1718,9 @@
     const toolInfo = showTool
       ? `<span class="tool-level-row">${toolImage}<small class="tool-level">${toolLabel}: ${toolLevel ? 'nível '+toolLevel+' · '+toolLevelName(toolLevel) : 'nenhuma ferramenta'}</small></span>` : '';
     const timing = profile ? `<small class="break-meta">Dureza ${profile.hardness.toLocaleString(LOCALE_BY_LANGUAGE[currentLanguage] || 'pt-BR',{maximumFractionDigits:1})} · Quebra: ${secondsText(breakDurationMs(fn))}</small>` : combat ? `<small class="combat-meta">Combate: ${secondsText(combatDurationMs(fn))} · Requer espada nível ${combat.requiredSword} ou superior</small>` : '';
-    const cooldownRemaining = profile ? getGatherCooldownRemaining(fn) : 0;
-    const cooldownInfo = profile ? `<small class="cooldown-status" data-cooldown-label="${fn}">${cooldownRemaining > 0 ? `Aguarde ${secondsText(cooldownRemaining)} para coletar novamente` : `Intervalo entre coletas: ${secondsText(getGatherCooldownMs(fn))}`}</small>` : '';
+    const cooldownRemaining = (profile || combat) ? getGatherCooldownRemaining(fn) : 0;
+    const cooldownDuration = combat ? getCombatCooldownMs(fn) : profile ? getGatherCooldownMs(fn) : 0;
+    const cooldownInfo = (profile || combat) ? `<small class="cooldown-status" data-cooldown-label="${fn}">${cooldownRemaining > 0 ? `Aguarde ${secondsText(cooldownRemaining)} para ${combat ? 'enfrentar novamente' : 'coletar novamente'}` : `${combat ? 'Intervalo entre combates' : 'Intervalo entre coletas'}: ${secondsText(cooldownDuration)}`}</small>` : '';
     const progressInfo = active ? `<div class="break-progress" aria-label="Progresso da ação"><span class="break-fill"></span></div><small class="break-status">Preparando…</small>` : '';
     const actionClass = combat ? 'combat-action' : '';
     const mobSpritePath = ({piglin:'mobs/piglin.svg',ghast:'mobs/ghast.svg'})[fn] || `mobs/${fn}.png`;
@@ -1721,7 +1728,7 @@
     const visualIcon = explicitSprite ? mcSprite(explicitSprite,combat?.name || title) : combat ? mcSprite(mobSpritePath,combat.name) : icon;
     const cooling = cooldownRemaining > 0;
     const isDisabled = disabled || busy || (cooling && !active);
-    return `<button class="action-card ${actionClass} ${active?'is-breaking':''} ${cooling?'is-cooling':''}" type="button" data-action="${fn}" data-action-cooldown="${profile?fn:''}" data-requirement-locked="${disabled?'1':'0'}" data-break-ms="${profile?breakDurationMs(fn):combat?combatDurationMs(fn):0}" data-tool-level="${toolLevel}" ${isDisabled?'disabled':''}><span class="big">${visualIcon}</span><span><strong>${active?(combat?'Enfrentando…':'Quebrando…'):title}</strong><small>${active?'Aguarde a barra terminar.':desc}</small>${timing}${toolInfo}${cooldownInfo}${progressInfo}</span></button>`;
+    return `<button class="action-card ${actionClass} ${active?'is-breaking':''} ${cooling?'is-cooling':''}" type="button" data-action="${fn}" data-action-cooldown="${(profile || combat)?fn:''}" data-requirement-locked="${disabled?'1':'0'}" data-break-ms="${profile?breakDurationMs(fn):combat?combatDurationMs(fn):0}" data-tool-level="${toolLevel}" ${isDisabled?'disabled':''}><span class="big">${visualIcon}</span><span><strong>${active?(combat?'Enfrentando…':'Quebrando…'):title}</strong><small>${active?'Aguarde a barra terminar.':desc}</small>${timing}${toolInfo}${cooldownInfo}${progressInfo}</span></button>`;
   }
   function renderWorld() {
     const woodRate = `+${getGatherAmount('wood',1)} madeira por bloco`;
@@ -1835,11 +1842,7 @@
       ${actionButton('🤍','Minerar quartzo',`Picareta de ferro · +${getGatherAmount('netherQuartz')} quartzo.`,false,'netherQuartz')}
       ${actionButton('✨','Coletar pedra luminosa',`Picareta de ferro · +${getGatherAmount('glowstone')} pedra luminosa.`,false,'glowstone')}
       ${actionButton('🍄','Colher verruga do Nether','Colha plantas raras usadas em futuras receitas.',false,'netherWart')}
-      ${actionButton('🔥','Enfrentar Blaze','Espada de madeira ou melhor · obtenha varas e pó de Blaze.',getToolLevel('sword')<1,'blaze')}
-      ${actionButton('🟣','Caçar Enderman','Espada de madeira ou melhor · obtenha pérolas do Ender.',getToolLevel('sword')<1,'enderman')}
-      ${actionButton('🐗','Enfrentar Piglin','Espada de ferro · obtenha pepitas de ouro.',getToolLevel('sword')<3,'piglin')}
-      ${actionButton('👻','Enfrentar Ghast','Espada de ferro · obtenha lágrima de Ghast e pólvora.',getToolLevel('sword')<3,'ghast')}
-    </div><div class="dimension-note">Dica: Blazes fornecem varas para fabricar pó de Blaze; combine o pó com pérolas de Enderman para criar Olhos do Ender e abrir o portal para a dimensão final.</div>`;
+      </div><div class="dimension-note">Os recursos do Nether podem ser coletados nesta dimensão. As criaturas do Nether ficam disponíveis exclusivamente na aba Caça e Combate.</div>`;
   }
   function renderEnd() {
     if (!state.dimensions.endUnlocked) {
@@ -1852,9 +1855,7 @@
     $('#scene').innerHTML = `<div class="scene-banner end-banner"><div class="scene-emoji">${mcSprite('ui/portal.png','Portal do End')}</div><div class="scene-title">Ilhas do End</div><div class="scene-desc">Minere pedra do End, colha frutos misteriosos e enfrente os Shulkers.</div></div><div class="action-grid">
       ${actionButton('🟨','Minerar pedra do End',`Picareta de ouro · +${getGatherAmount('endStone')} pedra do End.`,getToolLevel('pickaxe')<4,'endStone')}
       ${actionButton('🟪','Colher Fruta do Coro','Colha os frutos das árvores do End.',false,'chorusFruit')}
-      ${actionButton('🐚','Derrotar Shulker','Espada de diamante · obtenha cascos de Shulker.',getToolLevel('sword')<5,'shulker')}
-      ${dragonAction}
-    </div><div class="dimension-note">A vitória contra o Dragão do End é permanente neste salvamento. Ela concede uma escama lendária e libera Conhecimento do Dragão na lista de melhorias.</div>`;
+      </div><div class="dimension-note">As criaturas do End, incluindo Shulkers e o Dragão, ficam disponíveis na aba Caça e Combate.</div>`;
   }
   function renderAchievements() {
     const done=state.achievements.length;

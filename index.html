@@ -365,6 +365,19 @@
       .upgrade-scroll { max-height:420px; }
     }
 
+    .donate-btn { text-decoration:none; display:inline-flex; align-items:center; justify-content:center; border-color:#b78a45; color:#ffe0a1; }
+    .settings-backdrop { position:fixed; inset:0; z-index:1000; display:grid; place-items:center; padding:18px; background:rgba(0,0,0,.72); }
+    .settings-backdrop[hidden] { display:none; }
+    .settings-dialog { width:min(440px,100%); padding:20px; color:var(--text); background:var(--panel); border:2px solid #657957; border-radius:8px; box-shadow:0 18px 60px rgba(0,0,0,.55); }
+    .settings-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    .settings-head h2 { margin:0; font-size:19px; }
+    .settings-intro { color:var(--muted); font-size:12px; margin:12px 0 16px; }
+    .setting-row { display:flex; align-items:center; justify-content:space-between; gap:18px; padding:13px 0; border-top:1px solid rgba(160,180,140,.2); cursor:pointer; }
+    .setting-row span { display:grid; gap:4px; }
+    .setting-row strong { font-size:13px; }
+    .setting-row small { color:var(--muted); font-size:11px; }
+    .setting-row input { width:20px; height:20px; accent-color:var(--accent); cursor:pointer; flex:0 0 auto; }
+    @media(max-width:650px) { .header-actions { flex-wrap:wrap; } .donate-btn { flex:1; } }
   </style>
 </head>
 <body>
@@ -386,8 +399,19 @@
         <span class="status" id="saveStatus" aria-live="polite">● Salvamento automático ativado</span>
         <button class="btn small" id="saveBtn" type="button">Salvar agora</button>
         <button class="btn small" id="resetBtn" type="button">Reiniciar</button>
+        <button class="btn small" id="settingsBtn" type="button" aria-haspopup="dialog">Configurações</button>
+        <a class="btn small donate-btn" id="donateBtn" href="https://www.patreon.com/cw/Nicosanz15/membership" target="_blank" rel="noopener noreferrer">Apoiar o projeto</a>
       </div>
     </header>
+
+    <section class="settings-backdrop" id="settingsBackdrop" hidden>
+      <div class="settings-dialog" id="settingsDialog" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+        <div class="settings-head"><h2 id="settingsTitle">Configurações</h2><button class="btn small" id="closeSettingsBtn" type="button" aria-label="Fechar configurações">Fechar</button></div>
+        <p class="settings-intro">Personalize os sons do Grindcraft Enhanced.</p>
+        <label class="setting-row"><span><strong>Música</strong><small>Ativar ou desativar a música de fundo.</small></span><input id="musicToggle" type="checkbox" checked></label>
+        <label class="setting-row"><span><strong>Efeitos sonoros</strong><small>Sons ao fabricar, comprar melhorias e construir.</small></span><input id="sfxToggle" type="checkbox" checked></label>
+      </div>
+    </section>
 
     <section class="resource-strip" id="resourceStrip" aria-label="Recursos principais"></section>
 
@@ -1209,6 +1233,106 @@
       return clone(DEFAULT_STATE);
     }
   }
+  const AUDIO_SETTINGS_KEY = 'grindcraft-enhanced-audio-v1';
+  let audioSettings = (() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(AUDIO_SETTINGS_KEY) || '{}');
+      return { music: saved.music !== false, sfx: saved.sfx !== false };
+    } catch (_) { return { music:true, sfx:true }; }
+  })();
+  let audioContext = null;
+  let musicTimer = null;
+  let musicStep = 0;
+  const musicNotes = [261.63,329.63,392,329.63,293.66,349.23,440,349.23,261.63,329.63,392,523.25,440,392,349.23,329.63];
+  function ensureAudio() {
+    const AudioCtor = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtor) return null;
+    if (!audioContext) audioContext = new AudioCtor();
+    if (audioContext.state === 'suspended') audioContext.resume().catch(()=>{});
+    return audioContext;
+  }
+  function playTone(frequency, duration=.13, volume=.045, type='triangle', delay=0) {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const start = ctx.currentTime + delay;
+    const oscillator = ctx.createOscillator();
+    const gain = ctx.createGain();
+    oscillator.type = type;
+    oscillator.frequency.setValueAtTime(frequency,start);
+    gain.gain.setValueAtTime(.0001,start);
+    gain.gain.exponentialRampToValueAtTime(volume,start+.018);
+    gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
+    oscillator.connect(gain); gain.connect(ctx.destination);
+    oscillator.start(start); oscillator.stop(start+duration+.025);
+  }
+  function playPurchaseSound() {
+    if (!audioSettings.sfx) return;
+    playTone(523.25,.11,.055,'square');
+    playTone(659.25,.13,.05,'triangle',.075);
+    playTone(783.99,.18,.045,'triangle',.15);
+  }
+  function stopMusic() {
+    if (musicTimer) clearInterval(musicTimer);
+    musicTimer = null;
+  }
+  function startMusic() {
+    if (!audioSettings.music || musicTimer) return;
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const playNext = () => {
+      if (!audioSettings.music) { stopMusic(); return; }
+      playTone(musicNotes[musicStep % musicNotes.length],.27,.018,'triangle');
+      if (musicStep % 4 === 0) playTone(musicNotes[(musicStep+4) % musicNotes.length] / 2,.31,.012,'sine');
+      musicStep++;
+    };
+    playNext();
+    musicTimer = setInterval(playNext,320);
+  }
+  function saveAudioSettings() {
+    try { localStorage.setItem(AUDIO_SETTINGS_KEY,JSON.stringify(audioSettings)); } catch (_) {}
+  }
+  function syncAudioSettingsUI() {
+    const music = document.getElementById('musicToggle');
+    const sfx = document.getElementById('sfxToggle');
+    if (music) music.checked = audioSettings.music;
+    if (sfx) sfx.checked = audioSettings.sfx;
+  }
+  function openSettings() {
+    const backdrop = document.getElementById('settingsBackdrop');
+    if (!backdrop) return;
+    backdrop.hidden = false;
+    syncAudioSettingsUI();
+    document.getElementById('closeSettingsBtn')?.focus();
+  }
+  function closeSettings() {
+    const backdrop = document.getElementById('settingsBackdrop');
+    if (backdrop) backdrop.hidden = true;
+    document.getElementById('settingsBtn')?.focus();
+  }
+  function bindAudioControls() {
+    document.getElementById('settingsBtn')?.addEventListener('click',openSettings);
+    document.getElementById('closeSettingsBtn')?.addEventListener('click',closeSettings);
+    document.getElementById('settingsBackdrop')?.addEventListener('click',event=>{
+      if (event.target.id === 'settingsBackdrop') closeSettings();
+    });
+    document.getElementById('musicToggle')?.addEventListener('change',event=>{
+      audioSettings.music = event.target.checked;
+      saveAudioSettings();
+      if (audioSettings.music) startMusic(); else stopMusic();
+    });
+    document.getElementById('sfxToggle')?.addEventListener('change',event=>{
+      audioSettings.sfx = event.target.checked;
+      saveAudioSettings();
+    });
+    document.addEventListener('keydown',event=>{
+      if (event.key === 'Escape' && !document.getElementById('settingsBackdrop')?.hidden) closeSettings();
+    });
+    document.addEventListener('pointerdown',()=>{
+      ensureAudio();
+      if (audioSettings.music) startMusic();
+    },{once:true});
+  }
+
   function saveGame(showMessage=false) {
     try {
       state.lastSaved = Date.now();
@@ -1389,11 +1513,11 @@
       if (recipe.output?.bow) state.equipment.bow = true;
       toast('Item fabricado!', recipe.name);
     }
-    state.stats.totalCrafted += 1; checkAchievements(); render(); scheduleSave();
+    state.stats.totalCrafted += 1; playPurchaseSound(); checkAchievements(); render(); scheduleSave();
   }
   function buyUpgrade(id) {
     const upgrade = UPGRADES.find(item => item.id === id); if (!upgrade || state.upgrades[id] || (upgrade.requires && !upgrade.requires()) || !spend(upgrade.cost)) return;
-    state.upgrades[id] = true; toast('Melhoria adquirida', upgrade.name); checkAchievements(); render(); scheduleSave();
+    state.upgrades[id] = true; playPurchaseSound(); toast('Melhoria adquirida', upgrade.name); checkAchievements(); render(); scheduleSave();
   }
   const REQUIRED_TOOLS = {
     stone:{level:1,name:'picareta de madeira ou melhor'}, coal:{level:1,name:'picareta de madeira ou melhor'},
@@ -1652,7 +1776,7 @@
     const b = getBuildingDefinitions().find(item => item.id === id);
     if (!b || !b.unlocked || !spend(getBuildingCost(b))) return;
     state.buildings[id]++; state.stats.totalBuilt++;
-    toast('Construção concluída', `${b.name} nível ${state.buildings[id]}`); checkAchievements(); render(); scheduleSave();
+    playPurchaseSound(); toast('Construção concluída', `${b.name} nível ${state.buildings[id]}`); checkAchievements(); render(); scheduleSave();
   }
   const ACHIEVEMENTS = [
     {id:'firstWood',name:'Primeira coleta',desc:'Colete sua primeira madeira.',icon:'🪵',test:()=>state.resources.wood>=1},
@@ -1777,7 +1901,7 @@
     addResource('cookedFood',3);
     state.stats.foodCooked = (state.stats.foodCooked || 0) + 3;
     state.stats.totalCrafted += 1;
-    checkAchievements(); render(); scheduleSave();
+    playPurchaseSound(); checkAchievements(); render(); scheduleSave();
     toast('Comida preparada','Você assou 2 carnes cruas e recebeu 3 unidades de comida cozida.');
   }
   function renderFurnace() {
@@ -1956,6 +2080,7 @@
   }
   document.documentElement.lang = LOCALE_BY_LANGUAGE[currentLanguage] || 'pt-BR';
   bindStaticEvents();
+  bindAudioControls();
   window.addEventListener('error', event => {
     console.error('Erro do Grindcraft Enhanced:', event.error || event.message);
     const status = document.getElementById('saveStatus');

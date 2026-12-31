@@ -1,20 +1,11 @@
-# Grindcraft Enhanced 1.3.1
+# Grindcraft Enhanced — How to Play
 
-Correção de carregamento das imagens para a versão multilíngue 1.3.
+Follow these steps to open the game from the ZIP file:
 
-## O que mudou
-- Todos os sprites foram incorporados ao `index.html` como dados locais.
-- As ferramentas, a árvore, o portal, os itens e os mobs não dependem mais de caminhos relativos para a pasta `assets`.
-- A troca de idioma continua funcionando sem recarregar a página.
-- A chave de salvamento `grindcraft-enhanced-save-v1` e a preferência de idioma foram mantidas.
+1. **Download the ZIP file** to your computer.
+2. **Extract the ZIP file.** On Windows, right-click the ZIP and select **Extract All...**. Choose a folder and complete the extraction.
+3. **Open the extracted folder.** Make sure you can see the `assets` folder, `index.html`, and this `README.md` file.
+4. **Start the game.** Double-click `index.html`. It should open in your default web browser.
+5. **Play!** Keep the `assets` folder in the same location as `index.html`. The game needs these files to display its images and other resources correctly.
 
-## Publicar no GitHub Pages
-1. Extraia o ZIP.
-2. Envie `index.html` para a raiz do repositório.
-3. Pode manter também a pasta `assets` do pacote, mas as imagens exibidas pelo jogo agora estão embutidas no HTML.
-4. Em Settings → Pages, selecione Deploy from a branch, `main` e `/(root)`.
-
-## Teste local
-Abra `index.html` em um navegador moderno.
-
-GitHub Pages deployment test
+If the game does not open as expected, try opening `index.html` with a modern browser such as Google Chrome, Microsoft Edge, or Mozilla Firefox. Do not move or rename the `assets` folder.

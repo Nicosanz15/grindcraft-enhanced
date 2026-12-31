@@ -365,19 +365,20 @@
       .upgrade-scroll { max-height:420px; }
     }
 
-    .donate-btn { text-decoration:none; display:inline-flex; align-items:center; justify-content:center; border-color:#b78a45; color:#ffe0a1; }
-    .settings-backdrop { position:fixed; inset:0; z-index:1000; display:grid; place-items:center; padding:18px; background:rgba(0,0,0,.72); }
+
+    .header-actions { flex-wrap:wrap; }
+    .donate-btn { display:inline-flex; align-items:center; justify-content:center; text-decoration:none; background:var(--accent); color:#102018; border-color:var(--accent); font-weight:700; }
+    .settings-backdrop { position:fixed; inset:0; z-index:1000; display:grid; place-items:center; padding:18px; background:rgba(3,7,13,.76); backdrop-filter:blur(5px); }
     .settings-backdrop[hidden] { display:none; }
-    .settings-dialog { width:min(440px,100%); padding:20px; color:var(--text); background:var(--panel); border:2px solid #657957; border-radius:8px; box-shadow:0 18px 60px rgba(0,0,0,.55); }
+    .settings-dialog { width:min(440px,100%); padding:22px; border:1px solid var(--line); border-radius:16px; background:var(--panel); box-shadow:var(--shadow); }
     .settings-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
-    .settings-head h2 { margin:0; font-size:19px; }
-    .settings-intro { color:var(--muted); font-size:12px; margin:12px 0 16px; }
-    .setting-row { display:flex; align-items:center; justify-content:space-between; gap:18px; padding:13px 0; border-top:1px solid rgba(160,180,140,.2); cursor:pointer; }
-    .setting-row span { display:grid; gap:4px; }
-    .setting-row strong { font-size:13px; }
-    .setting-row small { color:var(--muted); font-size:11px; }
-    .setting-row input { width:20px; height:20px; accent-color:var(--accent); cursor:pointer; flex:0 0 auto; }
-    @media(max-width:650px) { .header-actions { flex-wrap:wrap; } .donate-btn { flex:1; } }
+    .settings-head h2 { margin:0; }
+    .settings-dialog h3 { margin:22px 0 10px; color:var(--muted); font-size:13px; text-transform:uppercase; letter-spacing:.08em; }
+    .sound-option { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:14px 2px; border-top:1px solid var(--line); }
+    .sound-option { flex-wrap:wrap; }
+    .sound-option input[type=range] { width:100%; accent-color:var(--accent); cursor:pointer; height:22px; }
+    .sound-option .sound-value { min-width:42px; text-align:right; color:var(--muted); font-variant-numeric:tabular-nums; }
+    @media(max-width:650px) { .header-actions { justify-content:flex-start; } .settings-dialog { padding:18px; } }
   </style>
 </head>
 <body>
@@ -397,21 +398,25 @@
           </select>
         </label>
         <span class="status" id="saveStatus" aria-live="polite">● Salvamento automático ativado</span>
+        <button class="btn small" id="settingsBtn" type="button">Configurações</button>
+        <a class="btn small donate-btn" id="donateBtn" href="https://www.patreon.com/cw/Nicosanz15/membership" target="_blank" rel="noopener noreferrer">Doar</a>
         <button class="btn small" id="saveBtn" type="button">Salvar agora</button>
         <button class="btn small" id="resetBtn" type="button">Reiniciar</button>
-        <button class="btn small" id="settingsBtn" type="button" aria-haspopup="dialog">Configurações</button>
-        <a class="btn small donate-btn" id="donateBtn" href="https://www.patreon.com/cw/Nicosanz15/membership" target="_blank" rel="noopener noreferrer">Apoiar o projeto</a>
       </div>
     </header>
 
-    <section class="settings-backdrop" id="settingsBackdrop" hidden>
-      <div class="settings-dialog" id="settingsDialog" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
-        <div class="settings-head"><h2 id="settingsTitle">Configurações</h2><button class="btn small" id="closeSettingsBtn" type="button" aria-label="Fechar configurações">Fechar</button></div>
-        <p class="settings-intro">Personalize os sons do Grindcraft Enhanced.</p>
-        <label class="setting-row"><span><strong>Música</strong><small>Ativar ou desativar a música de fundo.</small></span><input id="musicToggle" type="checkbox" checked></label>
-        <label class="setting-row"><span><strong>Efeitos sonoros</strong><small>Sons ao fabricar, comprar melhorias e construir.</small></span><input id="sfxToggle" type="checkbox" checked></label>
-      </div>
-    </section>
+    <div class="settings-backdrop" id="settingsBackdrop" hidden>
+      <section class="settings-dialog" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+        <div class="settings-head"><h2 id="settingsTitle">Configurações</h2><button class="btn small" id="closeSettingsBtn" type="button">Fechar</button></div>
+        <h3>Som e música</h3>
+        <label class="sound-option"><span>Música</span><span class="sound-value" id="musicVolumeValue">70%</span>
+          <input id="musicVolume" type="range" min="0" max="100" step="1" value="70" aria-label="Volume da música">
+        </label>
+        <label class="sound-option"><span>Efeitos sonoros</span><span class="sound-value" id="sfxVolumeValue">80%</span>
+          <input id="sfxVolume" type="range" min="0" max="100" step="1" value="80" aria-label="Volume dos efeitos sonoros">
+        </label>
+      </section>
+    </div>
 
     <section class="resource-strip" id="resourceStrip" aria-label="Recursos principais"></section>
 
@@ -1072,7 +1077,15 @@
     ['Pesquisar receitas ou itens...', 'Search recipes or items...', 'Buscar recetas o artículos...', 'Rechercher des recettes ou des objets...', 'Rezepte oder Gegenstände suchen...', 'Cerca ricette o oggetti...', 'レシピやアイテムを検索...', '搜索配方或物品...'],
     ['Nenhuma receita encontrada.', 'No recipes found.', 'No se encontraron recetas.', 'Aucune recette trouvée.', 'Keine Rezepte gefunden.', 'Nessuna ricetta trovata.', 'レシピが見つかりません。', '未找到配方。'],
     ['receita(s) encontrada(s)', 'recipe(s) found', 'receta(s) encontrada(s)', 'recette(s) trouvée(s)', 'Rezept(e) gefunden', 'ricetta/e trovata/e', '件のレシピが見つかりました', '个配方'],
-    ['receitas disponíveis', 'recipes available', 'recetas disponibles', 'recettes disponibles', 'Rezepte verfügbar', 'ricette disponibili', '件のレシピがあります', '个可用配方']
+    ['receitas disponíveis', 'recipes available', 'recetas disponibles', 'recettes disponibles', 'Rezepte verfügbar', 'ricette disponibili', '件のレシピがあります', '个可用配方'],
+    ['Configurações', 'Settings', 'Configuración', 'Paramètres', 'Einstellungen', 'Impostazioni', '設定', '设置'],
+    ['Doar', 'Donate', 'Donar', 'Faire un don', 'Spenden', 'Dona', '寄付', '捐赠'],
+    ['Som e música', 'Sound & music', 'Sonido y música', 'Son et musique', 'Ton & Musik', 'Suoni e musica', '音と音楽', '声音与音乐'],
+    ['Música', 'Music', 'Música', 'Musique', 'Musik', 'Musica', '音楽', '音乐'],
+    ['Efeitos sonoros', 'Sound effects', 'Efectos de sonido', 'Effets sonores', 'Soundeffekte', 'Effetti sonori', '効果音', '音效'],
+    ['Fechar', 'Close', 'Cerrar', 'Fermer', 'Schließen', 'Chiudi', '閉じる', '关闭'],
+    ['Ativar música de fundo', 'Enable background music', 'Activar música de fondo', 'Activer la musique de fond', 'Hintergrundmusik aktivieren', 'Attiva musica di sottofondo', 'BGMを有効にする', '启用背景音乐'],
+    ['Ativar efeitos sonoros', 'Enable sound effects', 'Activar efectos de sonido', 'Activer les effets sonores', 'Soundeffekte aktivieren', 'Attiva effetti sonori', '効果音を有効にする', '启用音效']
   );
 
   const LANGUAGE_INDEX = {en:1,es:2,fr:3,de:4,it:5,ja:6,'zh-CN':7};
@@ -1233,106 +1246,6 @@
       return clone(DEFAULT_STATE);
     }
   }
-  const AUDIO_SETTINGS_KEY = 'grindcraft-enhanced-audio-v1';
-  let audioSettings = (() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(AUDIO_SETTINGS_KEY) || '{}');
-      return { music: saved.music !== false, sfx: saved.sfx !== false };
-    } catch (_) { return { music:true, sfx:true }; }
-  })();
-  let audioContext = null;
-  let musicTimer = null;
-  let musicStep = 0;
-  const musicNotes = [261.63,329.63,392,329.63,293.66,349.23,440,349.23,261.63,329.63,392,523.25,440,392,349.23,329.63];
-  function ensureAudio() {
-    const AudioCtor = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtor) return null;
-    if (!audioContext) audioContext = new AudioCtor();
-    if (audioContext.state === 'suspended') audioContext.resume().catch(()=>{});
-    return audioContext;
-  }
-  function playTone(frequency, duration=.13, volume=.045, type='triangle', delay=0) {
-    const ctx = ensureAudio();
-    if (!ctx) return;
-    const start = ctx.currentTime + delay;
-    const oscillator = ctx.createOscillator();
-    const gain = ctx.createGain();
-    oscillator.type = type;
-    oscillator.frequency.setValueAtTime(frequency,start);
-    gain.gain.setValueAtTime(.0001,start);
-    gain.gain.exponentialRampToValueAtTime(volume,start+.018);
-    gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
-    oscillator.connect(gain); gain.connect(ctx.destination);
-    oscillator.start(start); oscillator.stop(start+duration+.025);
-  }
-  function playPurchaseSound() {
-    if (!audioSettings.sfx) return;
-    playTone(523.25,.11,.055,'square');
-    playTone(659.25,.13,.05,'triangle',.075);
-    playTone(783.99,.18,.045,'triangle',.15);
-  }
-  function stopMusic() {
-    if (musicTimer) clearInterval(musicTimer);
-    musicTimer = null;
-  }
-  function startMusic() {
-    if (!audioSettings.music || musicTimer) return;
-    const ctx = ensureAudio();
-    if (!ctx) return;
-    const playNext = () => {
-      if (!audioSettings.music) { stopMusic(); return; }
-      playTone(musicNotes[musicStep % musicNotes.length],.27,.018,'triangle');
-      if (musicStep % 4 === 0) playTone(musicNotes[(musicStep+4) % musicNotes.length] / 2,.31,.012,'sine');
-      musicStep++;
-    };
-    playNext();
-    musicTimer = setInterval(playNext,320);
-  }
-  function saveAudioSettings() {
-    try { localStorage.setItem(AUDIO_SETTINGS_KEY,JSON.stringify(audioSettings)); } catch (_) {}
-  }
-  function syncAudioSettingsUI() {
-    const music = document.getElementById('musicToggle');
-    const sfx = document.getElementById('sfxToggle');
-    if (music) music.checked = audioSettings.music;
-    if (sfx) sfx.checked = audioSettings.sfx;
-  }
-  function openSettings() {
-    const backdrop = document.getElementById('settingsBackdrop');
-    if (!backdrop) return;
-    backdrop.hidden = false;
-    syncAudioSettingsUI();
-    document.getElementById('closeSettingsBtn')?.focus();
-  }
-  function closeSettings() {
-    const backdrop = document.getElementById('settingsBackdrop');
-    if (backdrop) backdrop.hidden = true;
-    document.getElementById('settingsBtn')?.focus();
-  }
-  function bindAudioControls() {
-    document.getElementById('settingsBtn')?.addEventListener('click',openSettings);
-    document.getElementById('closeSettingsBtn')?.addEventListener('click',closeSettings);
-    document.getElementById('settingsBackdrop')?.addEventListener('click',event=>{
-      if (event.target.id === 'settingsBackdrop') closeSettings();
-    });
-    document.getElementById('musicToggle')?.addEventListener('change',event=>{
-      audioSettings.music = event.target.checked;
-      saveAudioSettings();
-      if (audioSettings.music) startMusic(); else stopMusic();
-    });
-    document.getElementById('sfxToggle')?.addEventListener('change',event=>{
-      audioSettings.sfx = event.target.checked;
-      saveAudioSettings();
-    });
-    document.addEventListener('keydown',event=>{
-      if (event.key === 'Escape' && !document.getElementById('settingsBackdrop')?.hidden) closeSettings();
-    });
-    document.addEventListener('pointerdown',()=>{
-      ensureAudio();
-      if (audioSettings.music) startMusic();
-    },{once:true});
-  }
-
   function saveGame(showMessage=false) {
     try {
       state.lastSaved = Date.now();
@@ -1775,8 +1688,8 @@
   function build(id) {
     const b = getBuildingDefinitions().find(item => item.id === id);
     if (!b || !b.unlocked || !spend(getBuildingCost(b))) return;
-    state.buildings[id]++; state.stats.totalBuilt++;
-    playPurchaseSound(); toast('Construção concluída', `${b.name} nível ${state.buildings[id]}`); checkAchievements(); render(); scheduleSave();
+    state.buildings[id]++; state.stats.totalBuilt++; playPurchaseSound();
+    toast('Construção concluída', `${b.name} nível ${state.buildings[id]}`); checkAchievements(); render(); scheduleSave();
   }
   const ACHIEVEMENTS = [
     {id:'firstWood',name:'Primeira coleta',desc:'Colete sua primeira madeira.',icon:'🪵',test:()=>state.resources.wood>=1},
@@ -2035,6 +1948,71 @@
     else if (BREAK_PROFILES[key]) gather(key, 1);
   }
 
+  // Áudio original via Web Audio API. Os volumes são independentes e persistidos.
+  const SOUND_PREFS_KEY = 'grindcraft-enhanced-sound-v2';
+  let soundPrefs = (() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(SOUND_PREFS_KEY) || '{}');
+      return { musicVolume: 70, sfxVolume: 80, ...saved };
+    } catch (_) { return { musicVolume: 70, sfxVolume: 80 }; }
+  })();
+  soundPrefs.musicVolume = Math.max(0, Math.min(100, Number(soundPrefs.musicVolume) || 0));
+  soundPrefs.sfxVolume = Math.max(0, Math.min(100, Number(soundPrefs.sfxVolume) || 0));
+  let audioContext = null, musicTimer = null, musicStep = 0;
+  function getAudioContext() {
+    const AudioCtor = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtor) return null;
+    if (!audioContext) audioContext = new AudioCtor();
+    if (audioContext.state === 'suspended') audioContext.resume().catch(() => {});
+    return audioContext;
+  }
+  function playTone(freq, duration=.12, type='sine', volume=.045, when=0) {
+    const ctx = getAudioContext();
+    const level = soundPrefs.sfxVolume / 100;
+    if (!ctx || level <= 0) return;
+    const osc = ctx.createOscillator(), gain = ctx.createGain(), start = ctx.currentTime + when;
+    osc.type = type; osc.frequency.setValueAtTime(freq, start);
+    gain.gain.setValueAtTime(.0001, start);
+    gain.gain.exponentialRampToValueAtTime(Math.max(.0002, volume * level), start + .012);
+    gain.gain.exponentialRampToValueAtTime(.0001, start + duration);
+    osc.connect(gain); gain.connect(ctx.destination); osc.start(start); osc.stop(start + duration + .02);
+  }
+  function playPurchaseSound() {
+    if (soundPrefs.sfxVolume <= 0) return;
+    playTone(660,.09,'triangle',.055,0);
+    playTone(880,.13,'triangle',.045,.075);
+    playTone(1100,.16,'sine',.035,.15);
+  }
+  const musicNotes = [261.63,329.63,392,329.63,293.66,349.23,440,349.23,261.63,329.63,392,523.25,440,392,349.23,329.63];
+  function musicTick() {
+    const ctx = getAudioContext(), level = soundPrefs.musicVolume / 100;
+    if (!ctx || level <= 0) return;
+    const freq = musicNotes[musicStep++ % musicNotes.length];
+    const osc = ctx.createOscillator(), gain = ctx.createGain(), now = ctx.currentTime;
+    osc.type = 'sine'; osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(.0001, now);
+    gain.gain.linearRampToValueAtTime(.025 * level, now + .08);
+    gain.gain.linearRampToValueAtTime(.0001, now + .48);
+    osc.connect(gain); gain.connect(ctx.destination); osc.start(now); osc.stop(now + .5);
+  }
+  function syncMusic() {
+    if (soundPrefs.musicVolume > 0) {
+      if (!musicTimer) { musicTick(); musicTimer = setInterval(musicTick, 520); }
+    } else if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
+  }
+  function saveSoundPrefs() {
+    try { localStorage.setItem(SOUND_PREFS_KEY, JSON.stringify(soundPrefs)); } catch (_) {}
+    syncMusic();
+  }
+  function updateSoundControls() {
+    $('#musicVolume').value = soundPrefs.musicVolume;
+    $('#sfxVolume').value = soundPrefs.sfxVolume;
+    $('#musicVolumeValue').textContent = soundPrefs.musicVolume + '%';
+    $('#sfxVolumeValue').textContent = soundPrefs.sfxVolume + '%';
+  }
+  function openSettings() { $('#settingsBackdrop').hidden = false; updateSoundControls(); }
+  function closeSettings() { $('#settingsBackdrop').hidden=true; }
+
   function bindStaticEvents() {
     document.querySelectorAll('.tab').forEach(button => {
       button.onclick = () => {
@@ -2046,6 +2024,12 @@
     $('#languageSelect').value = currentLanguage;
     $('#languageSelect').onchange = () => setLanguage($('#languageSelect').value);
     $('#saveBtn').onclick = () => saveGame(true);
+    $('#settingsBtn').onclick = openSettings;
+    $('#closeSettingsBtn').onclick = closeSettings;
+    $('#settingsBackdrop').onclick = event => { if (event.target === $('#settingsBackdrop')) closeSettings(); };
+    $('#musicVolume').oninput = () => { soundPrefs.musicVolume = Number($('#musicVolume').value); updateSoundControls(); saveSoundPrefs(); };
+    $('#sfxVolume').oninput = () => { soundPrefs.sfxVolume = Number($('#sfxVolume').value); updateSoundControls(); saveSoundPrefs(); if (soundPrefs.sfxVolume > 0) playTone(740,.1,'triangle',.04); };
+    $('#donateBtn').setAttribute('aria-label',translateText('Doar'));
     $('#resetBtn').onclick = () => {
       const confirmed = window.confirm(translateText('Tem certeza de que deseja reiniciar? Todo o progresso salvo neste navegador será apagado.'));
       if (!confirmed) return;
@@ -2080,7 +2064,9 @@
   }
   document.documentElement.lang = LOCALE_BY_LANGUAGE[currentLanguage] || 'pt-BR';
   bindStaticEvents();
-  bindAudioControls();
+  const unlockAudio = () => { const ctx = getAudioContext(); if (ctx) { ctx.resume().then(() => syncMusic()).catch(() => {}); } window.removeEventListener('pointerdown',unlockAudio); window.removeEventListener('keydown',unlockAudio); };
+  window.addEventListener('pointerdown',unlockAudio,{once:true});
+  window.addEventListener('keydown',unlockAudio,{once:true});
   window.addEventListener('error', event => {
     console.error('Erro do Grindcraft Enhanced:', event.error || event.message);
     const status = document.getElementById('saveStatus');
